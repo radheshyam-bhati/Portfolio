@@ -2,6 +2,47 @@ import { fetchRepositories } from './githubService';
 import { fetchMetadataForRepos } from './repositoryMetadataService';
 import { accentColourForLanguage, deriveTag, rawRepoFileUrl } from '../utils/githubMapper';
 import { pinnedProjects, portfolioData, projectOverrides } from '../data/portfolioData';
+import { GITHUB_RAW_BASE, GITHUB_USERNAME } from '../config/github';
+import { createCache } from '../utils/cache';
+
+const pinnedCache = createCache({ ttl: 5 * 60 * 1000 });
+
+export function clearPinnedCache() {
+  pinnedCache.clear();
+}
+
+/**
+ * Fetches the ordered list of GitHub profile pinned repo names from
+ * `public/pinned-repos.json` (kept synced via GitHub Actions GraphQL).
+ *
+ * @returns {Promise<string[]|null>}
+ */
+async function fetchPinnedRepoNames() {
+  const cached = pinnedCache.get('pinned');
+  if (cached !== undefined) return cached;
+
+  const urls = [
+    `${GITHUB_RAW_BASE}/${encodeURIComponent(GITHUB_USERNAME)}/Portfolio/main/public/pinned-repos.json`,
+    `${import.meta.env.BASE_URL}pinned-repos.json`,
+  ];
+
+  for (const url of urls) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (Array.isArray(data)) {
+        const names = data.filter((item) => typeof item === 'string' && item.trim().length > 0);
+        pinnedCache.set('pinned', names);
+        return names;
+      }
+    } catch {
+      // Try next fallback URL.
+    }
+  }
+
+  return null;
+}
 
 /**
  * @typedef {object} Project
@@ -44,11 +85,14 @@ import { pinnedProjects, portfolioData, projectOverrides } from '../data/portfol
  * @param {import('./repositoryMetadataService').PortfolioMetadata|null} metadata
  * @returns {Project}
  */
-function mergeMetadata(repo, metadata) {
+function mergeMetadata(repo, metadata, pinnedIndexMap = null) {
   const topics = repo.topics ?? [];
-  // Repos tagged `featured`/`portfolio` on GitHub (or `featured: true` in
-  // portfolio.json) are treated as *pinned* and shown in the Projects section.
-  const isPinned = topics.includes('featured') || topics.includes('portfolio');
+  const pinIndex = pinnedIndexMap ? pinnedIndexMap.get(repo.name.toLowerCase()) : undefined;
+  // Prefer GitHub profile pinnedItems (from pinned-repos.json) when available;
+  // otherwise fall back to `featured`/`portfolio` repo topics.
+  const isPinned = pinnedIndexMap
+    ? pinIndex !== undefined
+    : topics.includes('featured') || topics.includes('portfolio');
 
   const project = {
     id: repo.id,
@@ -64,7 +108,7 @@ function mergeMetadata(repo, metadata) {
     language: repo.language,
     updatedAt: repo.updated_at,
     featured: isPinned,
-    priority: isPinned ? 1 : 99,
+    priority: isPinned ? (pinIndex ?? 1) : 99,
     tag: deriveTag(topics, repo.language),
     color: accentColourForLanguage(repo.language),
     // --- New fields ---
@@ -166,14 +210,23 @@ function sortProjects(projects) {
  * @throws {Error} When the underlying GitHub API request fails.
  */
 export async function getProjects() {
-  const repos = await fetchRepositories();
+  const [repos, pinnedNames] = await Promise.all([
+    fetchRepositories(),
+    fetchPinnedRepoNames(),
+  ]);
   const metadataMap = await fetchMetadataForRepos(repos);
+
+  /** @type {Map<string, number>|null} */
+  const pinnedIndexMap =
+    Array.isArray(pinnedNames) && pinnedNames.length > 0
+      ? new Map(pinnedNames.map((name, idx) => [name.toLowerCase(), idx]))
+      : null;
 
   const merged = [];
 
   for (const repo of repos) {
     const metadata = metadataMap.get(repo.id) ?? null;
-    const project = mergeMetadata(repo, metadata);
+    const project = mergeMetadata(repo, metadata, pinnedIndexMap);
 
     if (metadata?.hidden || !project.featured) continue;
 

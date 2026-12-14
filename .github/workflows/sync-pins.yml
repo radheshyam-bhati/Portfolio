@@ -1,0 +1,39 @@
+name: Sync Pinned Repositories
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-pins:
+    name: Sync GitHub Profile Pins
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fetch pinned repositories via GitHub GraphQL
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/sync-pinned.mjs
+
+      - name: Commit updated pinned-repos.json if changed
+        run: |
+          if git diff --quiet public/pinned-repos.json; then
+            echo "Pinned repositories unchanged."
+            exit 0
+          fi
+          git config user.name "Radheshyam Bhati"
+          git config user.email "radheshyambhati747@gmail.com"
+          git add public/pinned-repos.json
+          git commit -m "chore: sync GitHub profile pinned repositories"
+          git push

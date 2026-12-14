@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getProjects } from './projectService';
+import { getProjects, clearPinnedCache } from './projectService';
 import { fetchRepositories } from './githubService';
 import { fetchMetadataForRepos } from './repositoryMetadataService';
 
@@ -54,10 +54,13 @@ function stubNoMetadata() {
 describe('getProjects filtering & ordering (pinned repos only)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearPinnedCache();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })));
     stubNoMetadata();
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
 
@@ -192,5 +195,24 @@ describe('getProjects filtering & ordering (pinned repos only)', () => {
     const projects = await getProjects();
 
     expect(projects.map((p) => p.title)).toEqual(['visible']);
+  });
+
+  it('uses GitHub profile pinned-repos.json order when available even without topics', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ['pin-first', 'pin-second'],
+      })),
+    );
+    vi.mocked(fetchRepositories).mockResolvedValue([
+      makeRepo({ id: 1, name: 'old-topic-unpinned', topics: ['featured'] }),
+      makeRepo({ id: 2, name: 'pin-second', topics: [] }),
+      makeRepo({ id: 3, name: 'pin-first', topics: [] }),
+    ]);
+
+    const projects = await getProjects();
+
+    expect(projects.map((p) => p.title)).toEqual(['pin-first', 'pin-second']);
   });
 });

@@ -5,6 +5,7 @@ import SectionHeading from './SectionHeading';
 import TiltCard from './TiltCard';
 import { clearCache } from '../services/githubService';
 import { clearMetadataCache } from '../services/repositoryMetadataService';
+import { clearPinnedCache } from '../services/projectService';
 import { AUTO_REFRESH_INTERVAL_MS } from '../config/github';
 
 // ---------------------------------------------------------------------------
@@ -122,6 +123,7 @@ const Projects = ({ projectState, onOpen }) => {
   const handleRefresh = useCallback(() => {
     clearCache();
     clearMetadataCache();
+    clearPinnedCache();
     setRefreshing(true);
     setVisibleCount(INITIAL_VISIBLE_COUNT);
     retry();
@@ -145,6 +147,7 @@ const Projects = ({ projectState, onOpen }) => {
       lastRun = now;
       clearCache();
       clearMetadataCache();
+      clearPinnedCache();
       refreshSilently();
     };
 
