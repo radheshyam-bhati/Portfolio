@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { getProjects } from '../services/projectService';
+import { getPinnedProjects, getProjects } from '../services/projectService';
 
 /**
  * @typedef {import('../services/projectService').Project} Project
@@ -68,6 +68,7 @@ export function useProjects() {
       // Silent refreshes never clobber the current view with an error;
       // the last good data stays on screen until the next fetch.
       if (!silent) {
+        setProjects((previous) => previous.length ? previous : getPinnedProjects());
         setError(err instanceof Error ? err : new Error(String(err)));
       }
     } finally {
@@ -86,9 +87,14 @@ export function useProjects() {
   // ------------------------------------------------------------------
   useEffect(() => {
     mountedRef.current = true;
-    fetchProjects();
+    // Strict Mode can immediately tear down an initial mount.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) fetchProjects();
+    });
 
     return () => {
+      cancelled = true;
       mountedRef.current = false;
     };
   }, [fetchProjects]);

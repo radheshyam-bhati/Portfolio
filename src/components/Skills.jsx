@@ -245,7 +245,7 @@ const Skills = () => {
       )}
 
       {/* --- Error state --- */}
-      {!loading && error && (
+      {!loading && error && !skills.length && (
         <ErrorState message="Unable to load skills." onRetry={retry} />
       )}
 
@@ -272,7 +272,7 @@ const Skills = () => {
       )}
 
       {/* --- Skill groups --- */}
-      {!loading && !error && skills.length > 0 && (
+      {!loading && skills.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
           {skills.map((skillGroup, idx) => (
             <motion.div

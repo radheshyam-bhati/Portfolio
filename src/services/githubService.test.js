@@ -108,6 +108,18 @@ describe('fetchRepositories (all public repos shown)', () => {
     ]);
   });
 
+  it('shares the pending repository request across simultaneous consumers', async () => {
+    await Promise.all([fetchRepositories(), fetchRepositories()]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows a retry after a failed shared request', async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error('offline'));
+    await expect(fetchRepositories()).rejects.toThrow('offline');
+    await expect(fetchRepositories()).resolves.toBeDefined();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('reuses the cache for repeat calls', async () => {
     await fetchRepositories();
     const calls = vi.mocked(fetch).mock.calls.length;

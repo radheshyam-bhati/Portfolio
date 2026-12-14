@@ -456,7 +456,6 @@ const ProjectModal = ({ project, onClose }) => {
 
   // Focus trap
   useFocusTrap(modalContentRef, true);
-
   // Escape to close
   useEffect(() => {
     const handleEscape = (e) => {

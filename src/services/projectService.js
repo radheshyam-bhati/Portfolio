@@ -1,7 +1,7 @@
 import { fetchRepositories } from './githubService';
 import { fetchMetadataForRepos } from './repositoryMetadataService';
 import { accentColourForLanguage, deriveTag, rawRepoFileUrl } from '../utils/githubMapper';
-import { projectOverrides } from '../data/portfolioData';
+import { pinnedProjects, portfolioData, projectOverrides } from '../data/portfolioData';
 
 /**
  * @typedef {object} Project
@@ -46,9 +46,8 @@ import { projectOverrides } from '../data/portfolioData';
  */
 function mergeMetadata(repo, metadata) {
   const topics = repo.topics ?? [];
-  // Repos tagged `featured`/`portfolio` are treated as *pinned*: they sort
-  // to the top of the Projects section. All other public repos still show
-  // (no tag required), ordered by most recent activity.
+  // Repos tagged `featured`/`portfolio` on GitHub (or `featured: true` in
+  // portfolio.json) are treated as *pinned* and shown in the Projects section.
   const isPinned = topics.includes('featured') || topics.includes('portfolio');
 
   const project = {
@@ -160,8 +159,8 @@ function sortProjects(projects) {
 // ---------------------------------------------------------------------------
 
 /**
- * Fetches repositories, enriches with portfolio.json metadata, applies
- * sorting, and filters hidden repos.
+ * Fetches repositories, enriches with portfolio.json metadata, keeps only
+ * pinned/featured repos (excluding hidden ones), and applies sorting.
  *
  * @returns {Promise<Project[]>}
  * @throws {Error} When the underlying GitHub API request fails.
@@ -176,10 +175,21 @@ export async function getProjects() {
     const metadata = metadataMap.get(repo.id) ?? null;
     const project = mergeMetadata(repo, metadata);
 
-    if (metadata?.hidden) continue;
+    if (metadata?.hidden || !project.featured) continue;
 
     merged.push(project);
   }
 
   return sortProjects(merged);
+}
+
+// Use the same mapper as live results so case studies and links stay functional.
+export function getPinnedProjects() {
+  return pinnedProjects.map((repo) => mergeMetadata({
+    ...repo,
+    id: repo.name,
+    html_url: `${portfolioData.personalInfo.github}/${repo.name}`,
+    default_branch: 'main',
+    topics: ['featured'],
+  }, null));
 }

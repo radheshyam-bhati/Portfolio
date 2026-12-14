@@ -3,7 +3,6 @@ import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { Cpu, GitBranch, Layers } from 'lucide-react';
 import SectionHeading from './SectionHeading';
 import { portfolioData } from '../data/portfolioData';
-import { useProfile } from '../hooks/useProfile';
 
 const NumberTicker = ({ targetValue, duration = 600 }) => {
   const ref = useRef(null);
@@ -109,22 +108,17 @@ const dnaPillars = [
 ];
 
 const About = () => {
-  const { profile } = useProfile();
-
-  // Prefer GitHub bio over the hardcoded about text
-  const aboutParagraphs = profile?.bio
-    ? [profile.bio]
-    : portfolioData.personalInfo.about;
+  const aboutParagraphs = portfolioData.personalInfo.about;
 
   return (
-    <section id="about" className="section">
+    <section id="about" className="section" tabIndex={-1}>
       <SectionHeading number={<NumberTicker targetValue="1" />} title="About me" />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '4rem', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '4rem', alignItems: 'start' }}>
         <div style={{ fontSize: '1.1rem', color: 'var(--color-text-muted)' }}>
           {aboutParagraphs.map((paragraph) => (
             <p key={paragraph.slice(0, 32)} style={{ marginBottom: '1.5rem', lineHeight: '1.8' }}>
-              <TypewriterText text={paragraph} />
+              {<TypewriterText text={paragraph} />}
             </p>
           ))}
         </div>

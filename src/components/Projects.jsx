@@ -3,8 +3,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ExternalLink, Github, RefreshCw, Star, GitFork, Code2, Calendar, Pin, ChevronDown, ChevronUp } from 'lucide-react';
 import SectionHeading from './SectionHeading';
 import TiltCard from './TiltCard';
-import ProjectModal from './ProjectModal';
-import { useProjects } from '../hooks/useProjects';
 import { clearCache } from '../services/githubService';
 import { clearMetadataCache } from '../services/repositoryMetadataService';
 import { AUTO_REFRESH_INTERVAL_MS } from '../config/github';
@@ -107,10 +105,9 @@ const StatsRow = ({ language, color, stars, forks, updatedAt }) => {
 // How many project cards to render before the "See all projects" button.
 const INITIAL_VISIBLE_COUNT = 6;
 
-const Projects = () => {
-  const { projects, loading, error, retry, refreshSilently } = useProjects();
+const Projects = ({ projectState, onOpen }) => {
+  const { projects, loading, error, retry, refreshSilently } = projectState;
   const shouldReduceMotion = useReducedMotion();
-  const [selectedProject, setSelectedProject] = useState(null);
   // Dedicated flag so the refresh icon only spins on manual refresh,
   // not during the initial page-load skeleton.
   const [refreshing, setRefreshing] = useState(false);
@@ -121,8 +118,7 @@ const Projects = () => {
   const [lastUpdated, setLastUpdated] = useState(null);
 
   // Manual refresh (FR-010/SC-006): invalidate the GitHub repo + metadata
-  // caches, then re-fetch immediately. The dashboard cache is intentionally
-  // left untouched — it refreshes on its own 30-min TTL.
+  // caches, then re-fetch immediately.
   const handleRefresh = useCallback(() => {
     clearCache();
     clearMetadataCache();
@@ -189,7 +185,10 @@ const Projects = () => {
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
         <div style={{ minWidth: 0 }}>
           <SectionHeading number="03." title="Featured Projects" />
-          {lastUpdated && (
+          {error && projects.length > 0 && (
+            <small role="status">Saved projects · GitHub unavailable</small>
+          )}
+          {!error && lastUpdated && (
             <span
               style={{
                 display: 'inline-flex',
@@ -253,7 +252,7 @@ const Projects = () => {
         </motion.button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(350px, 100%), 1fr))', gap: '2rem' }}>
         {loading && (
           <>
             <SkeletonCard />
@@ -261,7 +260,7 @@ const Projects = () => {
           </>
         )}
 
-        {!loading && error && <ErrorState message="Unable to load projects." onRetry={retry} />}
+        {!loading && error && !projects.length && <ErrorState message="Unable to load projects." onRetry={retry} />}
 
         {!loading && !error && projects.length === 0 && (
           <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'center', padding: '4rem 2rem', textAlign: 'center' }}>
@@ -271,7 +270,7 @@ const Projects = () => {
           </div>
         )}
 
-        {!loading && !error && visibleProjects.map((project, idx) => {
+        {!loading && visibleProjects.map((project, idx) => {
           const isEven = idx % 2 === 0;
           const xOffset = isEven ? -80 : 80;
 
@@ -286,7 +285,6 @@ const Projects = () => {
               <TiltCard
                 color={project.color}
                 style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '100%', cursor: 'pointer' }}
-                onClick={() => setSelectedProject(project)}
               >
                 {/* Preview image (when available) */}
                 {project.previewImage && (
@@ -364,12 +362,12 @@ const Projects = () => {
 
                   <div style={{ display: 'flex', gap: '8px', transform: 'translateZ(10px)' }}>
                     {project.github && (
-                      <a href={project.github} target="_blank" rel="noreferrer" style={{ color: 'var(--color-text-muted)', transition: 'color 0.2s' }} onClick={(e) => e.stopPropagation()}>
+                      <a aria-label={`GitHub for ${project.title}`} href={project.github} target="_blank" rel="noreferrer" style={{ color: 'var(--color-text-muted)', transition: 'color 0.2s' }} onClick={(e) => e.stopPropagation()}>
                         <Github size={18} />
                       </a>
                     )}
                     {project.live && (
-                      <a href={project.live} target="_blank" rel="noreferrer" style={{ color: 'var(--color-text-muted)', transition: 'color 0.2s' }} onClick={(e) => e.stopPropagation()}>
+                      <a aria-label={`Live demo of ${project.title}`} href={project.live} target="_blank" rel="noreferrer" style={{ color: 'var(--color-text-muted)', transition: 'color 0.2s' }} onClick={(e) => e.stopPropagation()}>
                         <ExternalLink size={18} />
                       </a>
                     )}
@@ -387,7 +385,9 @@ const Projects = () => {
 
                 {/* Title */}
                 <h3 style={{ fontSize: '1.2rem', fontWeight: '700', marginBottom: '0.75rem', transform: 'translateZ(15px)' }}>
-                  {project.title}
+                  <button className="project-open" type="button" onClick={(event) => onOpen(project, event.currentTarget)}>
+                    {project.title}
+                  </button>
                 </h3>
 
                 {/* Summary (preferred) or fallback description — shown only when
@@ -444,7 +444,7 @@ const Projects = () => {
       </div>
 
       {/* Show all / show less toggle (only when there is more to reveal) */}
-      {!loading && !error && projects.length > INITIAL_VISIBLE_COUNT && (
+      {!loading && projects.length > INITIAL_VISIBLE_COUNT && (
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: '2.5rem' }}>
           <motion.button
             type="button"
@@ -479,10 +479,6 @@ const Projects = () => {
         </div>
       )}
 
-      {/* --- Project detail modal --- */}
-      {selectedProject && (
-        <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
-      )}
     </section>
   );
 };

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { getSkills } from '../services/skillService';
+import { aggregateAndGroup, getSkills } from '../services/skillService';
 
 /**
  * @typedef {import('../services/skillService').SkillGroup} SkillGroup
@@ -56,6 +56,7 @@ export function useSkills() {
         return;
       }
 
+      setSkills(aggregateAndGroup([]));
       setError(err instanceof Error ? err : new Error(String(err)));
     } finally {
       if (mountedRef.current && requestId === requestIdRef.current) {

@@ -80,6 +80,8 @@ async function parseErrorResponse(response) {
   }
 }
 
+const pendingRequests = new Map();
+
 /**
  * Generic fetch wrapper that handles caching, error parsing, and network errors.
  *
@@ -92,6 +94,20 @@ async function parseErrorResponse(response) {
 async function fetchWithCache(cacheKey, url, cache, useTopicsHeader = false) {
   const cached = cache.get(cacheKey);
   if (cached !== undefined) return cached;
+  if (pendingRequests.has(url)) return pendingRequests.get(url);
+
+  const request = requestGitHub(url, useTopicsHeader);
+  pendingRequests.set(url, request);
+  try {
+    const data = await request;
+    if (pendingRequests.get(url) === request) cache.set(cacheKey, data);
+    return data;
+  } finally {
+    if (pendingRequests.get(url) === request) pendingRequests.delete(url);
+  }
+}
+
+async function requestGitHub(url, useTopicsHeader) {
 
   /** @type {Response} */
   let response;
@@ -111,9 +127,7 @@ async function fetchWithCache(cacheKey, url, cache, useTopicsHeader = false) {
     throw new Error(message);
   }
 
-  const data = await response.json();
-  cache.set(cacheKey, data);
-  return data;
+  return response.json();
 }
 
 // ---------------------------------------------------------------------------
@@ -204,6 +218,7 @@ export async function fetchUserProfile() {
  * Clears all in-memory caches.
  */
 export function clearCache() {
+  pendingRequests.clear();
   allRepoCache.clear();
   profileCache.clear();
   repoLanguagesCache.clear();

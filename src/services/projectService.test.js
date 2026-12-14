@@ -48,10 +48,10 @@ function stubNoMetadata() {
 }
 
 // ---------------------------------------------------------------------------
-// Ordering: pinned first, then most-recently-updated, then alphabetical
+// Filtering & Ordering: pinned only, sorted by priority then recently updated
 // ---------------------------------------------------------------------------
 
-describe('getProjects ordering (pinned first, then recently updated)', () => {
+describe('getProjects filtering & ordering (pinned repos only)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stubNoMetadata();
@@ -61,7 +61,7 @@ describe('getProjects ordering (pinned first, then recently updated)', () => {
     vi.clearAllMocks();
   });
 
-  it('sorts pinned (featured/portfolio topic) repos before untagged repos', async () => {
+  it('includes only pinned (featured/portfolio topic) repos and excludes untagged repos', async () => {
     vi.mocked(fetchRepositories).mockResolvedValue([
       makeRepo({
         id: 1,
@@ -88,11 +88,8 @@ describe('getProjects ordering (pinned first, then recently updated)', () => {
     expect(projects.map((p) => p.title)).toEqual([
       'gamma-portfolio',
       'beta-featured',
-      'alpha-untagged',
     ]);
-    // Pinned repos carry the flag + priority so the UI can show a badge.
-    expect(projects[0].featured).toBe(true);
-    expect(projects[2].featured).toBe(false);
+    expect(projects.every((p) => p.featured)).toBe(true);
   });
 
   it('orders pinned repos by most recent update, then alphabetical tiebreak', async () => {
@@ -133,81 +130,63 @@ describe('getProjects ordering (pinned first, then recently updated)', () => {
     ]);
   });
 
-  it('auto-updates when a previously untagged repo becomes pinned on the next fetch', async () => {
-    // First fetch: the repo is not pinned yet.
+  it('auto-includes a repo once it becomes pinned on the next fetch', async () => {
+    // First fetch: the repo is not pinned yet → excluded.
     vi.mocked(fetchRepositories).mockResolvedValueOnce([
       makeRepo({ id: 1, name: 'my-repo', topics: [], updated_at: '2026-01-01T00:00:00Z' }),
     ]);
     const before = await getProjects();
-    expect(before.map((p) => p.title)).toEqual(['my-repo']);
-    expect(before[0].featured).toBe(false);
+    expect(before).toEqual([]);
 
     // Second fetch (e.g. after the user tags it `featured` on GitHub):
-    // the same repo is now pinned → must jump to the top.
+    // the same repo is now pinned → appears in the list.
     vi.mocked(fetchRepositories).mockResolvedValueOnce([
       makeRepo({ id: 2, name: 'other-repo', topics: [], updated_at: '2026-07-01T00:00:00Z' }),
       makeRepo({ id: 1, name: 'my-repo', topics: ['featured'], updated_at: '2026-01-01T00:00:00Z' }),
     ]);
     const after = await getProjects();
-    expect(after.map((p) => p.title)).toEqual(['my-repo', 'other-repo']);
+    expect(after.map((p) => p.title)).toEqual(['my-repo']);
     expect(after[0].featured).toBe(true);
   });
 
-  it('auto-includes a brand-new repo on the next fetch', async () => {
-    vi.mocked(fetchRepositories).mockResolvedValueOnce([
-      makeRepo({ id: 1, name: 'existing', topics: [] }),
-    ]);
-    const before = await getProjects();
-    expect(before.map((p) => p.title)).toEqual(['existing']);
-
-    // A new repo is created on GitHub → next fetch shows it too.
-    vi.mocked(fetchRepositories).mockResolvedValueOnce([
-      makeRepo({ id: 1, name: 'existing', topics: [] }),
-      makeRepo({
-        id: 2,
-        name: 'brand-new',
-        topics: [],
-        updated_at: '2026-08-01T00:00:00Z',
-      }),
-    ]);
-    const after = await getProjects();
-    expect(after.map((p) => p.title)).toEqual(['brand-new', 'existing']);
-  });
-
-  it('respects an explicit portfolio.json priority over the topic default', async () => {
+  it('includes a repo pinned via portfolio.json featured: true and respects priority', async () => {
     vi.mocked(fetchRepositories).mockResolvedValue([
       makeRepo({
         id: 1,
-        name: 'low-priority-pin',
+        name: 'topic-pin',
         topics: ['featured'],
         updated_at: '2026-07-01T00:00:00Z',
       }),
       makeRepo({
         id: 2,
-        name: 'high-priority-untagged',
+        name: 'json-pin-high-priority',
         topics: [],
         updated_at: '2026-01-01T00:00:00Z',
       }),
     ]);
     vi.mocked(fetchMetadataForRepos).mockResolvedValue(
-      new Map([[2, { priority: 0 }]]),
+      new Map([[2, { featured: true, priority: 0 }]]),
     );
 
     const projects = await getProjects();
 
     expect(projects.map((p) => p.title)).toEqual([
-      'high-priority-untagged',
-      'low-priority-pin',
+      'json-pin-high-priority',
+      'topic-pin',
     ]);
   });
 
-  it('excludes repos hidden via portfolio.json', async () => {
+  it('excludes repos hidden or unfeatured via portfolio.json', async () => {
     vi.mocked(fetchRepositories).mockResolvedValue([
-      makeRepo({ id: 1, name: 'visible', topics: [] }),
+      makeRepo({ id: 1, name: 'visible', topics: ['featured'] }),
       makeRepo({ id: 2, name: 'secret', topics: ['featured'] }),
+      makeRepo({ id: 3, name: 'unfeatured', topics: ['featured'] }),
     ]);
     vi.mocked(fetchMetadataForRepos).mockResolvedValue(
-      new Map([[2, { hidden: true }]]),
+      new Map([
+        [2, { hidden: true }],
+        [3, { featured: false }],
+      ]),
     );
 
     const projects = await getProjects();
