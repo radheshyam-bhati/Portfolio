@@ -7,7 +7,7 @@ import { createCache } from '../utils/cache';
 /**
  * @typedef {object} SearchDocument
  * @property {string}   id
- * @property {'project'|'skill'|'profile'|'education'|'certification'} type
+ * @property {'project'|'skill'|'profile'|'education'} type
  * @property {string}   title
  * @property {string}   summary     – Short description, ideal for result previews
  * @property {string}   content     – Full text used for keyword matching
@@ -134,23 +134,6 @@ function buildEducationDoc(edu) {
   };
 }
 
-/**
- * @param {import('../data/portfolioData').Certification} cert
- * @returns {SearchDocument}
- */
-function buildCertificationDoc(cert) {
-  return {
-    id: `cert:${cert.id}`,
-    type: 'certification',
-    title: cert.title,
-    summary: `${cert.issuer} — ${cert.date}`,
-    content: `${cert.title} ${cert.issuer} ${cert.date}`,
-    tags: ['certification', cert.issuer].filter(Boolean),
-    score: 0,
-    metadata: { issuer: cert.issuer, date: cert.date, badgeUrl: cert.link },
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -215,13 +198,6 @@ export async function buildKnowledgeBase() {
   if (portfolioData?.education) {
     for (const edu of portfolioData.education) {
       docs.push(buildEducationDoc(edu));
-    }
-  }
-
-  // 5. Certifications
-  if (portfolioData?.certifications) {
-    for (const cert of portfolioData.certifications) {
-      docs.push(buildCertificationDoc(cert));
     }
   }
 

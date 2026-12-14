@@ -7,7 +7,6 @@ import {
   BookOpen,
   Code2,
   GraduationCap,
-  Award,
   User,
   ExternalLink,
   Loader2,
@@ -39,7 +38,6 @@ const TYPE_ICONS = {
   skill: Code2,
   profile: User,
   education: GraduationCap,
-  certification: Award,
 };
 
 const TYPE_LABELS = {
@@ -47,7 +45,6 @@ const TYPE_LABELS = {
   skill: 'Skill',
   profile: 'Profile',
   education: 'Education',
-  certification: 'Certification',
 };
 
 // ---------------------------------------------------------------------------
