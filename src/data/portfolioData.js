@@ -19,6 +19,32 @@ export const projectOverrides = {
   },
 };
 
+// Public profile and pinned repositories for periods when GitHub is unavailable.
+export const fallbackProfile = {
+  avatar: 'https://avatars.githubusercontent.com/u/222760314?v=4',
+  location: 'India',
+  bio: 'When I catch myself thinking “there’s gotta be a better way,” I try to build it',
+};
+
+export const pinnedProjects = [
+  { name: 'IntelliDine', language: 'TypeScript' },
+  {
+    name: 'MafiaAttack',
+    language: 'TypeScript',
+    description: 'An immersive, real-time social deduction game with built-in voice chat and cinematic phases.',
+  },
+  {
+    name: 'Portfolio',
+    language: 'JavaScript',
+    description: 'My personal developer portfolio - auto-synced from GitHub with curated skills and case studies.',
+  },
+  {
+    name: 'News-Feed',
+    language: 'JavaScript',
+    description: 'A fast, lightweight news reader built with HTML, CSS and JavaScript.',
+  },
+];
+
 // ---------------------------------------------------------------------------
 // Curated Technical Skills baseline
 // ---------------------------------------------------------------------------
@@ -58,8 +84,7 @@ export const portfolioData = {
     tagline: 'Building Agentic AI Systems | AI Product Engineering | Systems Thinking | CSE.',
     location: 'Jodhpur, Rajasthan, India',
     about: [
-      "I'm Radheshyam — a CS student who spent two years grinding JEE prep, not just to crack an exam, but because I genuinely love how problems work. That obsession with problem-solving never left, it just shifted to code.",
-      'I build things. Not for the resume, but because sitting down with a blank editor and ending up with something that works is one of the best feelings I know. I\'m deep into AI, full-stack dev, and figuring out how to make software that actually matters.',
+      'I’m a software engineer who enjoys figuring out how things work and why they don’t. Before I build anything, I look at how people handle the problem today and where they get stuck. Then I build a fix, try it out, and see what still needs work. That process is what I enjoy most.',
     ],
     resumeLink: import.meta.env.BASE_URL + 'docs/Resume.pdf',
     email: 'radheshyambhati747@gmail.com',
@@ -83,32 +108,6 @@ export const portfolioData = {
         'Learned core technologies including C, C++, Java, Python, HTML, CSS, and JavaScript while continuously exploring new ideas and problem-solving approaches.',
         'Continuously improving my technical skills, product thinking, and ability to build practical solutions through hands-on projects and competitions.',
       ],
-    },
-  ],
-  certifications: [
-    {
-      id: 'os-bootcamp',
-      title: 'Operating Systems Bootcamp',
-      issuer: 'DevTown (GDG VIT-AP)',
-      date: 'Feb 2026',
-      color: '#ef4444',
-      link: import.meta.env.BASE_URL + 'certificates/operating-systems-bootcamp-devtown-gdg-vit-ap.pdf',
-    },
-    {
-      id: 'cyber-course',
-      title: 'Cybersecurity Course',
-      issuer: 'Skill India (Tech Mahindra Foundation)',
-      date: 'Dec 2025',
-      color: '#dc2626',
-      link: import.meta.env.BASE_URL + 'certificates/cybersecurity-job-simulation.pdf',
-    },
-    {
-      id: 'yophoria',
-      title: 'Yophoria Innovation Challenge 2025',
-      issuer: 'YoLearn.ai',
-      date: 'Oct 2025',
-      color: '#fb7185',
-      link: import.meta.env.BASE_URL + 'certificates/yophoria-innovation-challenge-2025-yolearn-ai.pdf',
     },
   ],
 };

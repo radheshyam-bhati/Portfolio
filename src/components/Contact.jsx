@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, MapPin, Linkedin, Github, Send, Loader2, Check, Copy } from 'lucide-react';
 import SectionHeading from './SectionHeading';
 import { portfolioData } from '../data/portfolioData';
-import { useProfile } from '../hooks/useProfile';
+import ContactKeyboard from './ContactKeyboard';
 import {
   buildContactPayload,
   getContactFormEndpoint,
@@ -37,6 +37,7 @@ const FloatingInput = ({
   value,
   onChange,
   isTextArea = false,
+  inputMode,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const active = isFocused || value.length > 0;
@@ -48,6 +49,7 @@ const FloatingInput = ({
       <InputComponent
         id={id}
         name={name}
+        inputMode={inputMode}
         value={value}
         onChange={onChange}
         onFocus={() => setIsFocused(true)}
@@ -87,7 +89,7 @@ const FloatingInput = ({
   );
 };
 
-const Contact = () => {
+const Contact = ({ profile, screenRef, keyboardRef, onType }) => {
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [status, setStatus] = useState(INITIAL_STATUS);
   const [buttonState, setButtonState] = useState('idle');
@@ -96,7 +98,8 @@ const Contact = () => {
   const submitAbortControllerRef = useRef(null);
   const lastSubmittedAtRef = useRef(null);
 
-  const { profile } = useProfile();
+  const formRef = useRef(null);
+  const fieldRef = useRef(null);
 
   // Use GitHub profile URL when available, fall back to hardcoded value
   const githubUrl = profile?.profileUrl || portfolioData.personalInfo.github;
@@ -167,8 +170,10 @@ const Contact = () => {
     };
   }, []);
 
-  const handleChange = ({ target }) => {
+  const handleChange = ({ target, nativeEvent }) => {
     const { name, value } = target;
+    const typed = /^(insertText|insertLineBreak|deleteContentBackward|deleteContentForward)$/.test(nativeEvent.inputType);
+    if (keyboardRef && typed && name !== 'company_site' && value !== formData[name]) onType();
     setFormData((previousFormData) => ({ ...previousFormData, [name]: value }));
 
     if (status.type === 'error') {
@@ -186,6 +191,8 @@ const Contact = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    keyboardRef?.current?.dismiss();
+    if (screenRef) formRef.current.closest('.monitor-content').scrollTop = formRef.current.closest('section').offsetTop;
 
     // Client-side rate limit: block rapid-fire resubmits (spam/bots).
     if (isSubmitCoolingDown(lastSubmittedAtRef.current)) {
@@ -261,9 +268,16 @@ const Contact = () => {
 
   return (
     <section id="contact" className="section">
-      <SectionHeading number="06." title="Let's Connect" />
+      {!screenRef && <SectionHeading number="05." title="Let's Connect" />}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '4rem', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '4rem', alignItems: 'start' }}>
+        {screenRef ? (
+          <nav aria-label="Contact links">
+            <a href={`mailto:${contactEmail}`}>Email</a>
+            <a href={linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href={githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+          </nav>
+        ) : (
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -374,6 +388,7 @@ const Contact = () => {
           </div>
         </motion.div>
 
+        )}
         <motion.div
           className="glass-panel"
           initial={{ opacity: 0, y: 30 }}
@@ -382,7 +397,27 @@ const Contact = () => {
           transition={{ delay: 0.2 }}
           style={{ padding: '2rem' }}
         >
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            onFocus={(event) => {
+              if (event.target.matches('input:not([tabindex="-1"]), textarea')) fieldRef.current = event.target;
+            }}
+            onKeyDown={(event) => {
+              if (!keyboardRef) return;
+              if (event.key === 'Escape') keyboardRef?.current?.dismiss(true);
+              if (event.key === 'Enter' && event.target.tagName === 'INPUT') event.preventDefault();
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+          >
+            {keyboardRef && (
+              <ContactKeyboard
+                keyboardRef={keyboardRef}
+                screenRef={screenRef}
+                formRef={formRef}
+                fieldRef={fieldRef}
+              />
+            )}
             {/* Honeypot field: hidden from humans, irresistible to bots. */}
             <div aria-hidden="true" style={HONEYPOT_INPUT_STYLE}>
               <label htmlFor="contact-company-site">Company Site</label>
@@ -398,7 +433,7 @@ const Contact = () => {
             </div>
 
             {status.message && (
-              <div style={{
+              <div role="status" style={{
                 padding: '1rem',
                 borderRadius: '8px',
                 fontSize: '0.9rem',
@@ -422,7 +457,9 @@ const Contact = () => {
               id="contact-email"
               label="Email Address"
               name="email"
-              type="email"
+              // Email inputs do not expose selectionStart or setSelectionRange.
+              type={keyboardRef ? 'text' : 'email'}
+              inputMode="email"
               value={formData.email}
               onChange={handleChange}
             />
