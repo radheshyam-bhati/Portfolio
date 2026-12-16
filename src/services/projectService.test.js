@@ -64,6 +64,17 @@ describe('getProjects filtering & ordering (pinned repos only)', () => {
     vi.clearAllMocks();
   });
 
+  it('can list non-featured monitor projects while respecting hidden metadata', async () => {
+    vi.mocked(fetchRepositories).mockResolvedValue([
+      makeRepo({ id: 1, name: 'visible' }),
+      makeRepo({ id: 2, name: 'hidden' }),
+    ]);
+    vi.mocked(fetchMetadataForRepos).mockResolvedValue(new Map([[2, { hidden: true }]]));
+    expect(await getProjects()).toEqual([]);
+    const catalog = await getProjects({ featuredOnly: false });
+    expect(catalog.map((project) => project.repoName)).toEqual(['visible']);
+  });
+
   it('includes only pinned (featured/portfolio topic) repos and excludes untagged repos', async () => {
     vi.mocked(fetchRepositories).mockResolvedValue([
       makeRepo({

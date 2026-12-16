@@ -66,6 +66,6 @@ export function parseYouTubeUrl(rawInput) {
 
   return {
     valid: false,
-    error: 'Invalid YouTube URL. Use a link like https://www.youtube.com/watch?v=jfKfPfyJRdk.',
+    error: 'Invalid YouTube URL. Use a link like https://www.youtube.com/watch?v=aqz-KE-bpKQ.',
   };
 }

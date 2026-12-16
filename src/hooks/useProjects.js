@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { getPinnedProjects, getProjects } from '../services/projectService';
 
 /**
@@ -8,6 +8,7 @@ import { getPinnedProjects, getProjects } from '../services/projectService';
 /**
  * @typedef {object} UseProjectsResult
  * @property {Project[]} projects
+ * @property {Project[]} repositories
  * @property {boolean} loading
  * @property {Error|null} error
  * @property {() => void} retry           – Visible refresh (shows skeleton + errors)
@@ -24,7 +25,7 @@ import { getPinnedProjects, getProjects } from '../services/projectService';
  * @returns {UseProjectsResult}
  */
 export function useProjects() {
-  const [projects, setProjects] = useState(/** @type {Project[]} */ ([]));
+  const [repositories, setRepositories] = useState(/** @type {Project[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(/** @type {Error|null} */ (null));
 
@@ -49,14 +50,14 @@ export function useProjects() {
     }
 
     try {
-      const data = await getProjects();
+      const data = await getProjects({ featuredOnly: false });
 
       // Ignore stale responses from a previous request.
       if (!mountedRef.current || requestId !== requestIdRef.current) {
         return;
       }
 
-      setProjects(data);
+      setRepositories(data);
 
       // A silent refresh that succeeds clears any stale error state.
       setError(null);
@@ -68,7 +69,7 @@ export function useProjects() {
       // Silent refreshes never clobber the current view with an error;
       // the last good data stays on screen until the next fetch.
       if (!silent) {
-        setProjects((previous) => previous.length ? previous : getPinnedProjects());
+        setRepositories((previous) => previous.length ? previous : getPinnedProjects());
         setError(err instanceof Error ? err : new Error(String(err)));
       }
     } finally {
@@ -110,5 +111,6 @@ export function useProjects() {
     fetchProjects({ silent: true });
   }, [fetchProjects]);
 
-  return { projects, loading, error, retry, refreshSilently };
+  const projects = useMemo(() => repositories.filter((item) => item.featured), [repositories]);
+  return { projects, repositories, loading, error, retry, refreshSilently };
 }

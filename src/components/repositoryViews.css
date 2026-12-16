@@ -1,0 +1,198 @@
+.file-window .monitor-content:has(> :is(.finder-layout, .vscode-app, .github-app, .music-library, .youtube-app)) {
+  padding: 0;
+  overflow: hidden;
+}
+
+.monitor-desktop :is(.finder-layout, .vscode-app, .github-app, .music-library, .youtube-app) {
+  height: 100%;
+  min-height: 0;
+  font: 12px/1.35 system-ui, sans-serif;
+  color: #e3e7ed;
+  scrollbar-width: thin;
+  scrollbar-color: #616579 transparent;
+}
+
+.monitor-desktop :is(.finder-layout, .vscode-app, .github-app, .music-library) :is(button, a) {
+  font-weight: 500;
+  border-radius: 5px;
+  padding: 3px 5px;
+  min-width: 0;
+  text-align: left;
+}
+
+.monitor-desktop :is(.finder-layout, .vscode-app, .github-app, .music-library) svg { flex: none; }
+
+.finder-layout, .music-library {
+  display: grid;
+  grid-template-columns: clamp(108px, 27%, 134px) minmax(0, 1fr);
+  background: #202128;
+}
+
+.finder-sidebar, .music-library aside {
+  background: linear-gradient(160deg, #3a3946, #292837);
+  padding: 7px 5px;
+  border-right: 1px solid #ffffff15;
+  overflow: auto;
+}
+
+.finder-sidebar-group, .music-library aside {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.finder-sidebar-group + .finder-sidebar-group { margin-top: 9px; }
+.finder-sidebar-label, .vscode-sidebar b {
+  font-weight: 600;
+  font-size: 10px;
+  color: #c0becb;
+  padding: 2px 6px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.finder-sidebar svg { color: #76baff; }
+.monitor-desktop .finder-sidebar button { gap: 4px; min-height: 25px; }
+.monitor-desktop .finder-sidebar button[aria-current] { background: #ffffff20; }
+.finder-main { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.finder-scroll { overflow: auto; flex: 1; padding: 5px; }
+.finder-scroll > span { display: block; padding: 3px 5px; color: #b0b4c2; }
+.finder-scroll summary { cursor: pointer; padding: 7px 4px; color: #8cbfff; }
+.finder-main .file-index { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 4px; }
+.monitor-desktop .finder-main .file-index button { min-height: 40px; gap: 5px; }
+.finder-main .project-preview, .workspace-info .project-preview { grid-template-columns: 1fr; gap: 3px; }
+.finder-main .project-preview img { max-height: 100px; object-fit: contain; }
+
+.finder-path, .finder-actions, .workspace-tools, .gh-actions, .code-tabs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-bottom: 1px solid #ffffff15;
+  background: #292a32;
+  flex-shrink: 0;
+}
+
+.monitor-desktop .finder-path > button { flex-shrink: 0; min-height: 24px; }
+.finder-path button:disabled { opacity: .35; }
+.repo-crumbs { white-space: nowrap; overflow: auto; scrollbar-width: thin; }
+.finder-actions { justify-content: flex-end; color: #c4cad4; padding: 4px 7px; font-size: 11px; min-height: 29px; }
+.monitor-desktop .finder-actions button { color: #fff; background: #285fbd; }
+.repo-list { display: grid; gap: 1px; }
+.monitor-desktop .repo-list button { overflow-wrap: anywhere; min-height: 26px; }
+.monitor-desktop .repo-list button:nth-child(odd) { background: #ffffff09; }
+.monitor-desktop .repo-list button:hover { background: #ffffff18; }
+.monitor-desktop .repo-list button[aria-pressed="true"] { background: #225db6; color: white; }
+
+.vscode-app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(105px, 30%) minmax(0, 1fr);
+  background: #17191e;
+}
+
+.vscode-app[data-collapsed="true"] { grid-template-columns: minmax(0, 1fr); }
+.workspace-tools { grid-column: 1 / -1; background: #191c22; gap: 7px; }
+.workspace-tools strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-tools span { color: #adb4c1; font-size: 11px; white-space: nowrap; }
+.monitor-desktop .workspace-tools button:last-child { margin-left: auto; color: #8dcaff; white-space: nowrap; flex: none; }
+.vscode-sidebar { background: #1d2026; border-right: 1px solid #363941; overflow: auto; padding-top: 4px; }
+.vscode-sidebar b { display: block; margin-bottom: 3px; }
+.vscode-sidebar summary { display: flex; align-items: center; cursor: pointer; gap: 3px; padding: 3px 0; }
+.vscode-sidebar summary svg:nth-child(2) { color: #eac37e; }
+.vscode-sidebar details { width: max-content; min-width: 100%; }
+.vscode-sidebar details[open] > summary svg:first-child { transform: rotate(90deg); }
+.vscode-sidebar details > :is(details, button) { margin-left: 9px; }
+.monitor-desktop .vscode-sidebar button { display: flex; white-space: nowrap; gap: 4px; padding: 3px; }
+.vscode-sidebar button svg { color: #7dcafa; }
+.monitor-desktop .vscode-sidebar button[aria-current] { background: #244668; }
+.vscode-editor { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.workspace-info { padding: 9px; overflow: auto; }
+.workspace-info p { margin: 8px 0; color: #afb5c1; }
+.code-tabs { overflow: auto; padding: 0; gap: 0; background: #111317; }
+.monitor-desktop .code-tabs button { flex: none; border-radius: 0; padding: 5px 9px; color: #b8bfcb; border-right-color: #33363d; }
+.monitor-desktop .code-tabs button[aria-current] { background: #242831; color: white; border-top: 2px solid #489bf7; }
+.file-window .monitor-content a.code-path { font-size: 11px; color: #b1b9c7; flex-shrink: 0; padding: 4px 8px; overflow-x: auto; white-space: nowrap; }
+.source-text { flex: 1; min-height: 0; padding: 5px 0; overflow: auto; tab-size: 2; font: 12px/1.55 ui-monospace, monospace; color: #d1dbef; }
+.source-line { display: block; white-space: pre; min-width: max-content; }
+.source-line::before { content: attr(data-number); display: inline-block; width: 28px; padding-right: 10px; text-align: right; color: #828b99; user-select: none; }
+.syntax-string { color: #efb195; }
+.syntax-comment { color: #90bb83; }
+.syntax-keyword { color: #cf9dfa; }
+.source-message { padding: 8px; overflow: auto; }
+.repo-picker { display: flex; flex-direction: column; gap: 4px; }
+.monitor-desktop .repo-picker button { padding: 5px; }
+
+.monitor-desktop .github-app { overflow: auto; padding: 8px; background: #0d1117; gap: 6px; }
+.github-app > * { flex-shrink: 0; }
+.file-window .github-app :is(a, .repo-crumbs button), .github-app .gh-repo-card strong { color: #68b1ff; }
+.gh-actions { justify-content: space-between; flex-wrap: wrap; background: #161b22; }
+.github-app .repo-list { border: 1px solid #30363d; border-radius: 5px; }
+.github-app .repo-list svg { color: #84c3ff; }
+.github-app .gh-repo-grid { grid-template-columns: repeat(auto-fit,minmax(min(178px,100%),1fr)); gap: 5px; }
+.monitor-desktop .github-app .gh-repo-card { align-items: flex-start; border: 1px solid #30363d; padding: 7px; overflow-wrap: anywhere; gap: 4px; }
+.github-app .source-text { flex: none; overflow-x: auto; }
+.repo-readme summary { cursor: pointer; font-weight: 600; padding: 4px; }
+.repo-readme .source-line { white-space: pre-wrap; min-width: 0; overflow-wrap: anywhere; }
+.repo-readme .source-line::before { display: none; }
+
+.music-library { background: linear-gradient(#173e33, #121212 75%); }
+.music-library aside { background: #101311; gap: 5px; }
+.music-library strong { display: flex; gap: 6px; align-items: center; padding: 6px; color: #65e991; }
+.monitor-desktop .music-library aside button { padding: 7px; }
+.monitor-desktop .music-library aside button[aria-pressed="true"] { color: #7bf4a2; background: #254332; }
+.music-panel { display: flex; flex-direction: column; padding: 8px; overflow: auto; gap: 9px; }
+.music-panel iframe { width: 100%; min-height: 80px; flex: 0 0 80px; border: 0; border-radius: 10px; }
+.file-window .music-panel a { color: #7bf4a2; align-self: flex-start; }
+.music-panel small { font-size: 11px; color: #c6d0cb; }
+.music-panel .spotify-bar button { background: #60df87; color: #0b1d10; }
+.monitor-desktop .youtube-app { padding: 6px; gap: 5px; overflow: auto; }
+.youtube-app .spotify-player { min-height: 142px; }
+.youtube-app .spotify-player iframe { min-height: 115px; }
+
+@container (max-width: 380px) {
+  .workspace-tools span { display: none; }
+  .finder-sidebar svg { display: none; }
+  .finder-layout, .music-library { grid-template-columns: 97px minmax(0, 1fr); }
+  .finder-sidebar, .music-library aside { padding-inline: 3px; }
+  .monitor-desktop .finder-actions button { font-size: 11px; gap: 2px; }
+  .finder-main .file-index { grid-template-columns: 1fr; }
+}
+
+.monitor-desktop .restore-app {
+  position: absolute;
+  z-index: 3;
+  top: 36px;
+  left: 10px;
+  background: #201d33e6;
+  padding: 6px 10px;
+}
+
+.monitor-desktop .macos-active-app { white-space: nowrap; }
+.monitor-desktop .macos-menubar-left { gap: 5px; }
+.monitor-desktop .finder-path .repo-crumbs button { padding: 2px; }
+.monitor-desktop .finder-path .repo-crumbs { font-size: 11.5px; }
+@container (max-width: 470px) {
+  .macos-menubar-right .macos-clock { display: none; }
+}
+@container (max-width: 375px) {
+  .macos-menubar-right > svg { display: none; }
+  .monitor-desktop .macos-menubar-left { gap: 2px; }
+}
+
+@container (max-height: 222px) {
+  .monitor-desktop .finder-main .file-index button { min-height: 29px; }
+  .finder-main .file-index { gap: 1px; }
+  .finder-sidebar-label { font-size: 9px; padding-block: 0; }
+  .finder-sidebar-group + .finder-sidebar-group { margin-top: 3px; }
+  .monitor-desktop .finder-sidebar button { min-height: 21px; padding-block: 1px; }
+  .finder-scroll > span { font-size: 11px; padding-block: 0; }
+  .finder-path, .finder-actions, .workspace-tools { padding-block: 0; }
+  .monitor-desktop .finder-path > button { min-height: 22px; }
+  .monitor-desktop .code-tabs button { padding-block: 2px; }
+  .file-window .monitor-content a.code-path { padding-block: 1px; }
+  .source-text { padding-block: 1px; line-height: 1.35; }
+  .monitor-desktop .file-window header { padding-block: 0; }
+  .music-library aside { gap: 1px; }
+  .monitor-desktop .music-library aside button { padding: 4px; }
+}

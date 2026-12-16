@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowUpRight, BatteryCharging, CalendarSearch, CheckCheck, Code2, FileCode2,
-  FileText, Folder, FolderCode, FolderOpen, Github, Globe, GraduationCap, Linkedin, Mail,
+  ArrowLeft, ArrowUpRight, BatteryCharging, CalendarSearch, CheckCheck, Code2,
+  Folder, FolderCode, FolderOpen, Globe, GraduationCap,
   Music2, PanelsTopLeft, Power, Search, Settings, Sliders, Split, Volume2, VolumeX, Wifi, X,
   Youtube,
 } from 'lucide-react';
-import { portfolioData } from '../data/portfolioData';
-import { GITHUB_USERNAME } from '../config/github';
+import { curatedSkills, portfolioData } from '../data/portfolioData';
+import { CodeView, FinderView, GitHubView } from './RepositoryViews';
+import { savedRepositories } from '../services/publicSource';
 import { usePortfolioSearch } from '../hooks/usePortfolioSearch';
 import { parseSpotifyPlaylistUrl } from '../utils/spotify';
 import { parseYouTubeUrl } from '../utils/youtube';
@@ -37,28 +38,15 @@ const files = {
 };
 
 const applicationsList = [
-  { id: 'settings', label: 'Settings', icon: Settings, color: '#64748b' },
-  { id: 'browser', label: 'Browser', icon: Globe, color: '#e11d48' },
-  { id: 'youtube', label: 'YouTube', icon: Youtube, color: '#ef4444' },
-  { id: 'spotify', label: 'Spotify', icon: Music2, color: '#16a34a' },
-  { id: 'vscode', label: 'VS Code', icon: Code2, color: '#0ea5e9' },
+  { id: 'settings', icon: Settings, color: '#64748b' },
+  { id: 'browser', icon: Globe, color: '#e11d48' },
+  { id: 'vscode', icon: Code2, color: '#0ea5e9' },
+  { id: 'spotify', icon: Music2, color: '#16a34a' },
 ];
 
 const dockApps = [
-  { label: 'Finder', href: '#finder', icon: FolderOpen, color: '#2b8cff' },
-  { label: 'Settings', href: '#settings', icon: Settings, color: '#6b7280' },
-  { label: 'Browser', href: '#browser', icon: Globe, color: '#e11d48' },
-  { label: 'YouTube', href: '#youtube', icon: Youtube, color: '#ef4444' },
-  { label: 'Spotify', href: '#spotify', icon: Music2, color: '#16a34a' },
-  { label: 'VS Code', href: '#vscode', icon: Code2, color: '#0ea5e9' },
-  { label: 'Projects', href: '#projects', icon: FolderCode, color: '#7553ea' },
-  { label: 'Contact', href: '#contact', icon: Mail, color: '#189ce9' },
-];
-
-const dockExternal = [
-  { label: 'GitHub', href: '#github', icon: Github, color: '#292c38' },
-  { label: 'LinkedIn', href: '#linkedin', icon: Linkedin, color: '#0a79c9' },
-  { label: 'Resume', href: '#resume', icon: FileText, color: '#ea5c36' },
+  { id: 'finder', icon: FolderOpen, color: '#2b8cff' },
+  ...applicationsList,
 ];
 
 const story = [
@@ -73,11 +61,6 @@ const examples = {
   Python: ['IntelliDine', 'A separate FastAPI service runs demand forecasts outside the restaurant’s ordering API.'],
   'Socket.IO': ['MafiaAttack', 'Socket.IO carries live game events between the server and players in the same room.'],
   JavaScript: ['Portfolio', 'The project list refreshes from GitHub in the background while the last successful results stay visible.'],
-};
-
-const github = portfolioData.personalInfo.github;
-const vybe = {
-  title: 'Vybe', repoName: 'vybe', github: github + '/vybe', live: 'https://calling-system.cv/',
 };
 
 const summaries = {
@@ -109,8 +92,13 @@ const WALLPAPERS = {
   },
 };
 
-const DEFAULT_SPOTIFY_PLAYLIST = 'https://open.spotify.com/playlist/37i9dQZF1DX8Uebhn9wzrS';
-const DEFAULT_YOUTUBE_VIDEO = 'https://www.youtube.com/watch?v=jfKfPfyJRdk';
+const playlists = [
+  { name: 'chill lofi study beats', id: '37i9dQZF1DX8Uebhn9wzrS' },
+  { name: 'Deep Focus', id: '37i9dQZF1DWZeKCadgRdKQ' },
+  { name: 'Peaceful Piano', id: '37i9dQZF1DX4sWSpwq3LiO' },
+];
+const playlistUrl = (id) => 'https://open.spotify.com/playlist/' + id;
+const DEFAULT_YOUTUBE_VIDEO = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
 
 function formatMenuClock(date) {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -170,7 +158,7 @@ function ProjectPreview({ project, onOpenCode }) {
   const name = project.repoName.toLowerCase();
   const isVybe = name === 'vybe';
   const image = isVybe ? import.meta.env.BASE_URL + 'vybe-preview.png' : project.previewImage || project.image;
-  const demoUrl = isVybe ? vybe.live : project.live;
+  const demoUrl = isVybe ? 'https://calling-system.cv/' : project.live;
   const hasDemo = Boolean(demoUrl && /^https?:\/\//i.test(demoUrl));
 
   if (showDemo && hasDemo) {
@@ -207,9 +195,11 @@ function ProjectPreview({ project, onOpenCode }) {
       <div>
         <p>{summaries[name] || project.summary?.split('. ')[0] || project.description || project.title}</p>
         <div className="project-preview-actions">
-          <button type="button" onClick={() => onOpenCode(project)}>
-            <Code2 size={14} /> Source Code
-          </button>
+          {onOpenCode && (
+            <button type="button" onClick={() => onOpenCode(project)}>
+              <Code2 size={14} /> Open in VS Code
+            </button>
+          )}
           {hasDemo && (
             <button type="button" className="demo-launch-btn" onClick={() => setShowDemo(true)}>
               <Globe size={14} /> Live Demo
@@ -233,92 +223,30 @@ function FileIndex({ entries, onSelect }) {
   );
 }
 
-function FinderView({ onOpenHash }) {
-  const [section, setSection] = useState('portfolio');
-
-  return (
-    <div className="finder-layout">
-      <aside className="finder-sidebar" aria-label="Finder sidebar">
-        <div className="finder-sidebar-group">
-          <span className="finder-sidebar-label">Locations</span>
-          <button
-            type="button"
-            aria-current={section === 'portfolio' ? 'page' : undefined}
-            onClick={() => setSection('portfolio')}
-          >
-            <FolderOpen size={15} /> Portfolio
-          </button>
-          <button
-            type="button"
-            aria-current={section === 'applications' ? 'page' : undefined}
-            onClick={() => setSection('applications')}
-          >
-            <Folder size={15} /> Applications
-          </button>
-        </div>
-        <div className="finder-sidebar-group">
-          <span className="finder-sidebar-label">Favorites</span>
-          <button
-            type="button"
-            onClick={() => onOpenHash('#youtube')}
-          >
-            <Youtube size={15} color="#ef4444" /> YouTube
-          </button>
-        </div>
-      </aside>
-
-      <div className="finder-main">
-        {section === 'portfolio' ? (
-          <div className="file-index">
-            {Object.entries(desktopFolders).map(([id, label]) => (
-              <button type="button" key={id} onClick={() => onOpenHash('#' + id)}>
-                <Folder size={22} fill="#4fbaff" color="#92e0ff" />
-                {label}
-              </button>
-            ))}
-            <button type="button" onClick={() => setSection('applications')}>
-              <Folder size={22} fill="#f3ae59" color="#ffcf88" />
-              Applications
-            </button>
-          </div>
-        ) : (
-          <div className="file-index">
-            {applicationsList.map(({ id, label, icon: Icon, color }) => (
-              <button type="button" key={id} onClick={() => onOpenHash('#' + id)}>
-                <Icon size={20} color={color} />
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function BrowserView({ projects, onOpenProject, onOpenHash }) {
   const [input, setInput] = useState('');
-  const [submittedQuery, setSubmittedQuery] = useState('');
-  const { results, loading, search } = usePortfolioSearch();
+  const [web, setWeb] = useState(false);
+  const { query, results, loading, error, search } = usePortfolioSearch();
+  const items = projects.repositories;
+  const showResults = !web && query.length >= 2 && query === input.trim();
+  const canSearch = input.trim().length >= (web ? 1 : 2);
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const trimmed = input.trim();
-    setSubmittedQuery(trimmed);
-    search(trimmed);
+    if (!canSearch) return;
+    if (web) {
+      window.open('https://duckduckgo.com/?q=' + encodeURIComponent(input), '_blank', 'noopener,noreferrer');
+    } else {
+      search(input.trim());
+    }
   };
 
   const openDocument = (doc) => {
     if (doc.type === 'project') {
-      const match = projects.projects.find(
-        (item) => item.repoName.toLowerCase() === String(doc.metadata?.repoName || doc.title).toLowerCase(),
-      );
-      if (match) {
-        onOpenProject(match);
-        onOpenHash('#projects');
-        return;
-      }
+      const name = doc.metadata?.repoName || doc.title;
+      const match = items.find((item) => item.repoName.toLowerCase() === name.toLowerCase());
       onOpenHash('#projects');
+      if (match) onOpenProject(match);
       return;
     }
     if (doc.type === 'skill') {
@@ -332,52 +260,63 @@ function BrowserView({ projects, onOpenProject, onOpenHash }) {
     onOpenHash('#about');
   };
 
-  const webSearchHref = submittedQuery
-    ? `https://duckduckgo.com/?q=${encodeURIComponent(submittedQuery)}`
-    : 'https://duckduckgo.com/';
+  // The shared index can omit local projects when GitHub is unavailable.
+  const matches = [...results];
+  if (showResults) {
+    for (const item of items) {
+      const indexed = results.some((doc) => doc.type === 'project' && doc.metadata?.repoName === item.repoName);
+      if (!indexed && item.title.toLowerCase().includes(query.toLowerCase())) {
+        matches.push({
+          id: 'local:' + item.repoName,
+          type: 'project',
+          title: item.title,
+          summary: summaries[item.repoName.toLowerCase()] || item.summary,
+          metadata: { repoName: item.repoName },
+        });
+      }
+    }
+  }
 
   return (
     <div className="browser-app">
+      <div className="browser-modes" role="group" aria-label="Search scope">
+        <button type="button" aria-pressed={!web} onClick={() => setWeb(false)}>Search portfolio</button>
+        <button type="button" aria-pressed={web} onClick={() => setWeb(true)}>
+          Search the web <ArrowUpRight size={13} aria-hidden="true" />
+        </button>
+      </div>
       <form className="browser-bar" onSubmit={handleSubmit}>
         <Search size={15} aria-hidden="true" />
         <input
           type="search"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Search portfolio (e.g. React, Python, Vybe) or web query…"
-          aria-label="Search portfolio or enter web query"
+          onChange={(event) => setInput(event.target.value)}
+          placeholder={web ? 'Enter a web query' : 'Projects, skills, education…'}
+          aria-label={web ? 'Web query' : 'Portfolio query'}
+          aria-describedby="search-destination"
         />
-        <button type="submit">Search</button>
+        <button type="submit" disabled={!canSearch}>{web ? 'Open new tab' : 'Search'}</button>
       </form>
+      <p className="browser-notice" id="search-destination">
+        {web ? 'Web results open in a new tab on DuckDuckGo.' : 'Search this portfolio here with at least two characters.'}
+      </p>
 
       <div className="browser-bookmarks">
         <button type="button" onClick={() => onOpenHash('#projects')}>Projects</button>
         <button type="button" onClick={() => onOpenHash('#github')}>GitHub</button>
         <button type="button" onClick={() => onOpenHash('#linkedin')}>LinkedIn</button>
         <button type="button" onClick={() => onOpenHash('#resume')}>Resume</button>
-        <a href={webSearchHref} target="_blank" rel="noopener noreferrer">
-          Web Search (DuckDuckGo) <ArrowUpRight size={13} />
-        </a>
       </div>
 
-      <p className="browser-notice">
-        In-window search indexes this portfolio only (no live web search API is connected). Use the DuckDuckGo link for external web results.
-      </p>
-
-      {loading && <span role="status">Searching portfolio…</span>}
-
-      {!loading && submittedQuery.length >= 2 && (
+      {showResults && loading && <span role="status">Searching portfolio…</span>}
+      {showResults && !loading && (
         <div className="browser-results">
-          {results.length === 0 ? (
-            <p className="browser-empty">
-              No portfolio matches for “{submittedQuery}”.{' '}
-              <a href={webSearchHref} target="_blank" rel="noopener noreferrer">
-                Search the web for “{submittedQuery}” <ArrowUpRight size={13} />
-              </a>
-            </p>
+          {error && <p role="alert">The full portfolio index is unavailable.</p>}
+          {!matches.length ? (
+            <p className="browser-empty" role="status">No portfolio matches for “{query}”.</p>
           ) : (
             <ul>
-              {results.map((doc) => (
+              {matches.map((doc) => (
                 <li key={doc.id}>
                   <button type="button" onClick={() => openDocument(doc)}>
                     <strong>{doc.title}</strong>
@@ -393,128 +332,46 @@ function BrowserView({ projects, onOpenProject, onOpenHash }) {
   );
 }
 
-function VSCodeView({ projects, onOpenHash }) {
-  const explorerItems = useMemo(() => {
-    const repoItems = (projects.projects || []).map((p) => ({
-      id: `repo:${p.repoName}`,
-      name: `${p.repoName}.json`,
-      content: JSON.stringify(
-        {
-          title: p.title,
-          language: p.language,
-          technologies: p.technologies,
-          summary: p.summary || p.description,
-          github: p.github,
-          live: p.live,
-        },
-        null,
-        2,
-      ),
-      github: p.github,
-    }));
+function SpotifyView({ playlist, onPlaylist }) {
+  const [input, setInput] = useState(playlistUrl(playlist));
+  const [error, setError] = useState('');
+  const parsed = parseSpotifyPlaylistUrl(playlistUrl(playlist));
+  const current = playlists.find((item) => item.id === playlist);
 
-    return [
-      {
-        id: 'portfolio.json',
-        name: 'portfolio.json',
-        content: JSON.stringify(
-          {
-            name: portfolioData.personalInfo.name,
-            title: portfolioData.personalInfo.title,
-            location: portfolioData.personalInfo.location,
-            github: portfolioData.personalInfo.github,
-          },
-          null,
-          2,
-        ),
-        github,
-      },
-      {
-        id: 'github.js',
-        name: 'src/config/github.js',
-        content: `export const GITHUB_USERNAME = '${GITHUB_USERNAME}';\nexport const CACHE_TTL_MS = 30 * 60 * 1000;`,
-        github,
-      },
-      {
-        id: 'skills.json',
-        name: 'curatedSkills.json',
-        content: JSON.stringify(portfolioData.curatedSkills, null, 2),
-        github,
-      },
-      ...repoItems,
-    ];
-  }, [projects.projects]);
+  function select(id) {
+    setError('');
+    setInput(playlistUrl(id));
+    onPlaylist(id);
+  }
 
-  const [selectedId, setSelectedId] = useState('portfolio.json');
-  const activeFile = explorerItems.find((item) => item.id === selectedId) || explorerItems[0];
-
-  return (
-    <div className="vscode-app">
-      <aside className="vscode-sidebar" aria-label="Workspace files">
-        {explorerItems.map((item) => (
-          <button
-            type="button"
-            key={item.id}
-            aria-current={item.id === activeFile.id ? 'true' : undefined}
-            onClick={() => setSelectedId(item.id)}
-          >
-            <FileCode2 size={14} /> {item.name}
-          </button>
-        ))}
-      </aside>
-      <div className="vscode-editor">
-        <div className="vscode-tab">
-          <span>{activeFile.name}</span>
-          <button type="button" onClick={() => onOpenHash('#github')}>
-            <Github size={13} /> View in GitHub
-          </button>
-        </div>
-        <pre><code>{activeFile.content}</code></pre>
-      </div>
-    </div>
-  );
-}
-
-function SpotifyView() {
-  const [urlInput, setUrlInput] = useState(DEFAULT_SPOTIFY_PLAYLIST);
-  const [submittedUrl, setSubmittedUrl] = useState(DEFAULT_SPOTIFY_PLAYLIST);
-  const parsed = useMemo(() => parseSpotifyPlaylistUrl(submittedUrl), [submittedUrl]);
-
-  const handleSubmit = (event) => {
+  function submit(event) {
     event.preventDefault();
-    setSubmittedUrl(urlInput);
-  };
+    const next = parseSpotifyPlaylistUrl(input);
+    if (!next.valid) setError(next.error);
+    else select(next.id);
+  }
 
   return (
-    <div className="spotify-app">
-      <form className="spotify-bar" onSubmit={handleSubmit}>
-        <Music2 size={15} color="#22c55e" aria-hidden="true" />
-        <input
-          type="url"
-          value={urlInput}
-          onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="Paste a public Spotify playlist URL…"
-          aria-label="Spotify playlist URL"
-        />
-        <button type="submit">Load</button>
-      </form>
-
-      {!parsed.valid ? (
-        <p className="spotify-error" role="alert">{parsed.error}</p>
-      ) : (
-        <div className="spotify-player">
-          <iframe
-            title="Spotify playlist player"
-            src={parsed.embedUrl}
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-          />
-          <div className="spotify-fallback">
-            <span>Playback blocked or preview-only?</span>
-            <ExternalLink href={parsed.openUrl}>Open in Spotify</ExternalLink>
-          </div>
-        </div>
-      )}
+    <div className="music-library">
+      <aside aria-label="Playlist library">
+        <strong><Music2 size={15} />Library</strong>
+        {playlists.map(({ name, id }) => (
+          <button type="button" key={id} aria-pressed={playlist === id} onClick={() => select(id)}>{name}</button>
+        ))}
+        {!current && <span>Custom playlist</span>}
+      </aside>
+      <div className="music-panel">
+        <form className="spotify-bar" onSubmit={submit}>
+          <input type="url" required aria-label="Spotify playlist URL" value={input}
+            onChange={(event) => setInput(event.target.value)} onFocus={(event) => event.target.select()} />
+          <button type="submit">Load</button>
+        </form>
+        {error && <span role="alert" className="spotify-error">{error}</span>}
+        <iframe title="Spotify playlist player" src={parsed.embedUrl}
+          allow="encrypted-media; fullscreen; picture-in-picture" />
+        <ExternalLink href={parsed.openUrl}>Open in Spotify</ExternalLink>
+        <small>Playback may be limited to previews or blocked by Spotify.</small>
+      </div>
     </div>
   );
 }
@@ -550,69 +407,16 @@ function YouTubeView() {
           <iframe
             title="YouTube video player"
             src={parsed.embedUrl}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allow="encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
             loading="lazy"
           />
           <div className="spotify-fallback">
-            <span>Prefer the full site?</span>
-            <ExternalLink href={parsed.openUrl}>Open in YouTube</ExternalLink>
+            <span>Video blocked or unavailable?</span>
+            <ExternalLink href={parsed.openUrl}>Open on YouTube</ExternalLink>
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function GitHubView({ profile, projects, onOpenProject, onOpenHash }) {
-  const items = projects.projects || [];
-  const avatar = profile?.avatar || `${import.meta.env.BASE_URL}hero-fallback.png`;
-  const name = profile?.name || portfolioData.personalInfo.name;
-  const bio = profile?.bio || portfolioData.personalInfo.tagline;
-  const location = profile?.location || portfolioData.personalInfo.location;
-
-  return (
-    <div className="github-app">
-      <div className="gh-profile-header">
-        <img src={avatar} alt={name} className="gh-avatar" />
-        <div className="gh-profile-meta">
-          <strong>{name}</strong>
-          <span className="gh-handle">@{GITHUB_USERNAME}</span>
-          <p>{bio}</p>
-          <div className="gh-stats">
-            {typeof profile?.publicRepos === 'number' && <span><b>{profile.publicRepos}</b> repos</span>}
-            {typeof profile?.followers === 'number' && <span><b>{profile.followers}</b> followers</span>}
-            {typeof profile?.following === 'number' && <span><b>{profile.following}</b> following</span>}
-            {location && <span>{location}</span>}
-          </div>
-        </div>
-      </div>
-
-      <div className="gh-repo-grid">
-        {items.map((item) => (
-          <button
-            type="button"
-            className="gh-repo-card"
-            key={item.id || item.title}
-            onClick={() => {
-              onOpenProject(item);
-              onOpenHash('#projects');
-            }}
-          >
-            <div className="gh-repo-top">
-              <strong><FolderCode size={14} color="#58a6ff" /> {item.title}</strong>
-              {item.language && <span className="gh-lang">{item.language}</span>}
-            </div>
-            {(item.summary || item.description) && (
-              <p>{item.summary || item.description}</p>
-            )}
-            <div className="gh-repo-stats">
-              <span>★ {item.stars ?? 0}</span>
-              <span>⑂ {item.forks ?? 0}</span>
-            </div>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
@@ -621,7 +425,7 @@ function LinkedInView({ profile, projects, onOpenProject, onOpenHash }) {
   const avatar = profile?.avatar || `${import.meta.env.BASE_URL}hero-fallback.png`;
   const name = profile?.name || portfolioData.personalInfo.name;
   const location = profile?.location || portfolioData.personalInfo.location;
-  const topSkills = portfolioData.curatedSkills.slice(0, 8);
+  const topSkills = curatedSkills.slice(0, 8);
 
   return (
     <div className="linkedin-app">
@@ -630,9 +434,10 @@ function LinkedInView({ profile, projects, onOpenProject, onOpenHash }) {
         <div className="li-header-body">
           <img src={avatar} alt={name} className="li-avatar" />
           <strong>{name}</strong>
-          <span className="li-headline">{portfolioData.personalInfo.title}</span>
+          <span className="li-headline">{portfolioData.personalInfo.role}</span>
           <span className="li-location">{location} · Open to opportunities</span>
           <div className="settings-actions">
+            <ExternalLink href={portfolioData.personalInfo.linkedin}>Open on LinkedIn</ExternalLink>
             <button type="button" className="li-primary-btn" onClick={() => onOpenHash('#contact')}>Message</button>
             <button type="button" onClick={() => onOpenHash('#resume')}>Resume</button>
             <button type="button" onClick={() => onOpenHash('#projects')}>Projects</button>
@@ -674,8 +479,8 @@ function LinkedInView({ profile, projects, onOpenProject, onOpenHash }) {
                 type="button"
                 key={p.id || p.title}
                 onClick={() => {
-                  onOpenProject(p);
                   onOpenHash('#projects');
+                  onOpenProject(p);
                 }}
               >
                 {p.title}
@@ -762,8 +567,12 @@ function SettingsView({ deskSettings, wallpaper, onWallpaper }) {
 
 function FileBody({
   file, profile, projects, project, onProject, skill, onSkill,
-  onOpenHash, deskSettings, wallpaper, onWallpaper,
+  onOpenHash, deskSettings, wallpaper, onWallpaper, workspace, onCode, playlist, onPlaylist,
 }) {
+  const items = projects.repositories;
+  const renderDetails = (item) => (
+    <ProjectPreview project={item} onOpenCode={file === 'vscode' ? null : onCode} />
+  );
   switch (file) {
     case 'about':
       return (
@@ -790,8 +599,8 @@ function FileBody({
               const match = (projects.projects || []).find(
                 (p) => p.repoName.toLowerCase() === repo.toLowerCase(),
               );
-              if (match) onProject(match);
               onOpenHash('#projects');
+              if (match) onProject(match);
             }}
           >
             <FolderOpen size={14} /> View project in monitor
@@ -799,25 +608,21 @@ function FileBody({
         </div>
       );
     }
-    case 'projects': {
-      if (project) {
-        return (
-          <ProjectPreview
-            project={project}
-            onOpenCode={() => onOpenHash('#vscode')}
-          />
-        );
-      }
-      const items = projects.projects.some((item) => item.repoName.toLowerCase() === 'vybe')
-        ? projects.projects
-        : [vybe, ...projects.projects];
+    case 'finder':
+    case 'projects':
+      if (file === 'projects' && project) return renderDetails(project);
       return (
-        <>
-          {projects.loading && <span role="status">Loading repositories…</span>}
-          <FileIndex entries={items.map((item) => item.title)} onSelect={(title) => onProject(items.find((item) => item.title === title))} />
-        </>
+        <FinderView
+          key={file}
+          initial={file === 'finder' ? 'portfolio' : 'projects'}
+          folders={desktopFolders}
+          items={items}
+          apps={applicationsList.map((app) => ({ ...app, label: appFiles[app.id] }))}
+          onOpenHash={onOpenHash}
+          onCode={onCode}
+          renderDetails={renderDetails}
+        />
       );
-    }
     case 'education':
       return (
         <ol className="milestones">
@@ -829,18 +634,17 @@ function FileBody({
           ))}
         </ol>
       );
-    case 'finder':
-      return <FinderView onOpenHash={onOpenHash} />;
     case 'browser':
       return <BrowserView projects={projects} onOpenProject={onProject} onOpenHash={onOpenHash} />;
     case 'vscode':
-      return <VSCodeView projects={projects} onOpenHash={onOpenHash} />;
+      return <CodeView workspace={workspace} onCode={onCode} items={items}
+        onSwitch={() => onOpenHash('#projects')} renderDetails={renderDetails} />;
     case 'spotify':
-      return <SpotifyView />;
+      return <SpotifyView playlist={playlist} onPlaylist={onPlaylist} />;
     case 'youtube':
       return <YouTubeView />;
     case 'github':
-      return <GitHubView profile={profile} projects={projects} onOpenProject={onProject} onOpenHash={onOpenHash} />;
+      return <GitHubView profile={profile} projects={projects} onCode={onCode} />;
     case 'linkedin':
       return <LinkedInView profile={profile} projects={projects} onOpenProject={onProject} onOpenHash={onOpenHash} />;
     case 'resume':
@@ -886,27 +690,35 @@ export default function MonitorDesktop({
 }) {
   const windowRef = useRef(null);
   const icons = useRef(null);
-  const dockShortcut = useRef(null);
   const previous = useRef(null);
+  const [playlist, setPlaylist] = useState(playlists[0].id);
+  const [workspace, setWorkspace] = useState({ project: null, tabs: [], active: null });
+  const [minimized, setMinimized] = useState(null);
+  const monitorData = useMemo(() => {
+    if (!projects.error) return projects;
+    return { ...projects, repositories: savedRepositories(projects.repositories) };
+  }, [projects]);
   const [wallpaper, setWallpaper] = useState('dusk');
   const active = enabled && Object.hasOwn(files, file);
+  const visible = active && minimized !== file;
   const detail = file === 'skills' ? skill : file === 'projects' ? project?.title : null;
 
   useLayoutEffect(() => {
+    if (minimized && (!enabled || minimized !== file)) setMinimized(null);
     if (!enabled) return;
-    if (active) {
+    if (visible) {
       windowRef.current.querySelector('.monitor-content').scrollTop = 0;
       windowRef.current.focus({ preventScroll: true });
     } else if (previous.current) {
       const selector = 'a[href="#' + previous.current + '"]';
-      const source = dockShortcut.current ? '.desktop-dock ' : '.desktop-icons ';
-      icons.current?.querySelector(source + selector)?.focus({ preventScroll: true });
-      dockShortcut.current = false;
+      const target = icons.current?.querySelector(selector) || icons.current?.querySelector('.desktop-dock a');
+      target?.focus({ preventScroll: true });
     }
-    previous.current = active ? file : null;
-  }, [active, enabled, file, detail]);
+    previous.current = visible ? file : null;
+  }, [active, enabled, file, detail, minimized, visible]);
 
   function openHash(hash) {
+    setMinimized(null);
     if (onNavigate) {
       if (window.location.hash !== hash) {
         window.history.pushState(null, '', hash);
@@ -915,6 +727,20 @@ export default function MonitorDesktop({
     } else {
       window.location.hash = hash;
     }
+  }
+
+  function openCode(item, path) {
+    setWorkspace((previous) => {
+      const same = previous.project?.repoName === item.repoName;
+      if (same && !path) return previous;
+      const tabs = same ? previous.tabs : [];
+      return {
+        project: item,
+        tabs: path && !tabs.includes(path) ? [...tabs, path] : tabs,
+        active: path || null,
+      };
+    });
+    if (file !== 'vscode') openHash('#vscode');
   }
 
   function back() {
@@ -931,14 +757,15 @@ export default function MonitorDesktop({
     <div className={enabled ? 'monitor-desktop' : undefined}>
       {enabled && (
         <MacMenuBar
-          activeApp={active ? files[file] : 'Finder'}
+          activeApp={visible ? files[file] : 'Finder'}
           onOpenHash={openHash}
-          onClose={close}
+          onClose={minimized ? () => setMinimized(null) : close}
           deskSettings={deskSettings}
         />
       )}
-      {enabled && !active && (
-        <div ref={icons}>
+      {enabled && !visible && (
+        <div ref={icons} onClick={(event) => { if (event.target.closest('a, button')) setMinimized(null); }}>
+          {minimized && <button className="restore-app" type="button">Restore {files[minimized]}</button>}
           <Wallpaper preset={wallpaper} />
           <nav className="desktop-icons" aria-label="Desktop folders">
             {Object.entries(desktopFolders).map(([id, label]) => (
@@ -949,29 +776,12 @@ export default function MonitorDesktop({
             ))}
           </nav>
           <nav className="desktop-dock" aria-label="Portfolio shortcuts">
-            {dockApps.map(({ label, href, icon: Icon, color }) => (
+            {dockApps.map(({ id, icon: Icon, color }) => (
               <a
-                key={label}
-                href={href}
-                aria-label={label}
+                key={id}
+                href={'#' + id}
+                aria-label={appFiles[id]}
                 style={{ '--tile': color }}
-                onClick={(event) => {
-                  if (!event.metaKey && !event.ctrlKey) dockShortcut.current = true;
-                }}
-              >
-                <Icon aria-hidden="true" />
-              </a>
-            ))}
-            <span className="desktop-dock-divider" aria-hidden="true" />
-            {dockExternal.map(({ label, href, icon: Icon, color }) => (
-              <a
-                key={label}
-                href={href}
-                aria-label={label}
-                style={{ '--tile': color }}
-                onClick={(event) => {
-                  if (!event.metaKey && !event.ctrlKey) dockShortcut.current = true;
-                }}
               >
                 <Icon aria-hidden="true" />
               </a>
@@ -981,7 +791,7 @@ export default function MonitorDesktop({
       )}
       <div
         ref={windowRef}
-        hidden={enabled && !active}
+        hidden={enabled && !visible}
         className={enabled ? 'file-window' : undefined}
         role={active ? 'region' : undefined}
         aria-label={active ? files[file] : undefined}
@@ -996,7 +806,10 @@ export default function MonitorDesktop({
           <header>
             <div className="macos-traffic-lights">
               <button type="button" className="tl-close" onClick={close} aria-label="Close file" title="Close" />
-              <button type="button" className="tl-min" onClick={detail ? back : close} aria-label={detail ? 'Back to ' + files[file] : 'Minimize'} title={detail ? 'Back' : 'Minimize'} />
+              <button type="button" className="tl-min" onClick={() => {
+                if (file === 'contact' || file === 'youtube') close();
+                else setMinimized(file);
+              }} aria-label="Minimize" title="Minimize" />
               <span className="tl-max" aria-hidden="true" />
             </div>
             {detail && <button type="button" className="macos-back-btn" onClick={back} aria-label={'Back to ' + files[file]}><ArrowLeft size={15} /></button>}
@@ -1009,7 +822,7 @@ export default function MonitorDesktop({
             <FileBody
               file={file}
               profile={profile}
-              projects={projects}
+              projects={monitorData}
               project={project}
               onProject={onProject}
               skill={skill}
@@ -1018,6 +831,10 @@ export default function MonitorDesktop({
               deskSettings={deskSettings}
               wallpaper={wallpaper}
               onWallpaper={setWallpaper}
+              workspace={workspace}
+              onCode={openCode}
+              playlist={playlist}
+              onPlaylist={setPlaylist}
             />
           )}
           <div hidden={enabled && file !== 'contact'}>{children}</div>

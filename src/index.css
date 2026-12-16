@@ -1176,62 +1176,39 @@ main {
 }
 
 /* Monitor Apps: Finder, Browser, VS Code, Spotify, Settings */
-.finder-layout,
-.vscode-app {
-  display: grid;
-  grid-template-columns: minmax(110px, 32%) minmax(0, 1fr);
-  gap: 10px;
-  min-height: 100%;
-}
-
-.finder-sidebar,
-.vscode-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-right: 8px;
-  border-right: 1px solid #ffffff1a;
-}
-
-.finder-sidebar-group {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.finder-sidebar-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #a9a2bc;
-  padding: 2px 6px;
-}
-
-.finder-sidebar :is(button, a),
-.vscode-sidebar button {
-  justify-content: flex-start;
-  padding: 5px 7px;
-  font-size: 12.5px;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.finder-sidebar button[aria-current="page"],
-.vscode-sidebar button[aria-current="true"],
 .settings-wallpapers button[aria-pressed="true"] {
   background: #ffffff1f;
   border-color: #ffffff38;
 }
 
 .browser-app,
-.spotify-app,
 .settings-app {
   display: flex;
   flex-direction: column;
   gap: 9px;
 }
+
+.browser-modes {
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.monitor-desktop .browser-modes button {
+  flex: 1;
+  justify-content: center;
+  padding: 5px 2px;
+  gap: 3px;
+  background: #ffffff0a;
+}
+
+.monitor-desktop .browser-modes button[aria-pressed="true"] {
+  background: #ffffff20;
+  border-color: #ffffff48;
+}
+
+.browser-bar:focus-within { border-color: #ffaaa2; }
+.browser-bar button:disabled { opacity: .6; cursor: default; }
 
 .browser-bar,
 .spotify-bar {
@@ -1291,7 +1268,7 @@ main {
   gap: 6px;
 }
 
-.browser-results li button {
+.monitor-desktop .browser-results li button {
   width: 100%;
   flex-direction: column;
   align-items: flex-start;
@@ -1303,39 +1280,13 @@ main {
 }
 
 .browser-results li span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-size: 12px;
   font-weight: 400;
   color: #cfc8df;
-}
-
-.vscode-editor {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: #0d0e14;
-  border: 1px solid #ffffff17;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.vscode-tab {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 10px;
-  background: #1a1b26;
-  border-bottom: 1px solid #ffffff14;
-  font-size: 12px;
-}
-
-.vscode-editor pre {
-  margin: 0;
-  padding: 8px 10px;
-  overflow: auto;
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: #e4e0f0;
 }
 
 .spotify-error {
@@ -1433,13 +1384,6 @@ main {
   white-space: nowrap;
 }
 
-.desktop-dock-divider {
-  width: 1px;
-  align-self: stretch;
-  margin: 2px 1px;
-  background: rgba(255, 255, 255, 0.28);
-}
-
 .macos-traffic-lights {
   display: inline-flex;
   align-items: center;
@@ -1472,7 +1416,6 @@ main {
 }
 
 .youtube-app,
-.spotify-app,
 .resume-app,
 .demo-frame-app {
   display: flex;
@@ -1620,30 +1563,9 @@ main {
   text-align: left;
 }
 
-.gh-repo-top {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
 .gh-lang {
   font-size: 11px;
   color: #58a6ff;
-}
-
-.gh-repo-card p {
-  font-size: 11.5px;
-  font-weight: 400;
-  color: #8b949e;
-}
-
-.gh-repo-stats {
-  display: flex;
-  gap: 10px;
-  font-size: 11px;
-  color: #8b949e;
 }
 
 .li-card {

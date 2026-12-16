@@ -203,13 +203,13 @@ function sortProjects(projects) {
 // ---------------------------------------------------------------------------
 
 /**
- * Fetches repositories, enriches with portfolio.json metadata, keeps only
- * pinned/featured repos (excluding hidden ones), and applies sorting.
+ * Builds the public repository catalog, excluding hidden projects.
+ * @param {{ featuredOnly?: boolean }} [options]
  *
  * @returns {Promise<Project[]>}
  * @throws {Error} When the underlying GitHub API request fails.
  */
-export async function getProjects() {
+export async function getProjects({ featuredOnly = true } = {}) {
   const [repos, pinnedNames] = await Promise.all([
     fetchRepositories(),
     fetchPinnedRepoNames(),
@@ -228,7 +228,7 @@ export async function getProjects() {
     const metadata = metadataMap.get(repo.id) ?? null;
     const project = mergeMetadata(repo, metadata, pinnedIndexMap);
 
-    if (metadata?.hidden || !project.featured) continue;
+    if (metadata?.hidden || (featuredOnly && !project.featured)) continue;
 
     merged.push(project);
   }

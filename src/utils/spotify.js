@@ -15,14 +15,14 @@ export function parseSpotifyPlaylistUrl(rawInput) {
 
   let id = null;
 
-  const uriMatch = /^spotify:playlist:([a-zA-Z0-9]{10,32})$/.exec(value);
+  const uriMatch = /^spotify:playlist:([a-zA-Z0-9]{22})$/.exec(value);
   if (uriMatch) {
     id = uriMatch[1];
   } else {
     try {
       const parsed = new URL(value);
       if (parsed.protocol === 'https:' && parsed.hostname === 'open.spotify.com') {
-        const pathMatch = /^\/(?:intl-[a-z-]+\/)?playlist\/([a-zA-Z0-9]{10,32})\/?$/i.exec(
+        const pathMatch = /^\/(?:intl-[a-z-]+\/)?playlist\/([a-zA-Z0-9]{22})\/?$/i.exec(
           parsed.pathname,
         );
         if (pathMatch) {
